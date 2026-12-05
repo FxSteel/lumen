@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useWorkspace } from '@/lib/workspace-provider'
-import { supabase } from '@/lib/supabase'
+import { useOutputWorkspaceId } from '@/lib/workspace-provider'
+import { db } from '@/lib/db/client'
 
 interface SlideContent {
   slideId: string
@@ -86,7 +86,7 @@ function normalizeProjectedLabel(label: string): string {
 }
 
 export default function LiveOutputStagePage() {
-  const { activeWorkspaceId } = useWorkspace()
+  const activeWorkspaceId = useOutputWorkspaceId()
   const [currentSlide, setCurrentSlide] = useState<SlideContent | null>(readInitialSlide)
   const [isStageCleared, setIsStageCleared] = useState(readInitialStageCleared)
   const [message, setMessage] = useState<string>(() => {
@@ -111,7 +111,7 @@ export default function LiveOutputStagePage() {
     if (!activeWorkspaceId) return
 
     const loadBibleFontSize = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('workspace_settings')
         .select('bible_font_size, stage_show_time, stage_show_message')
         .eq('workspace_id', activeWorkspaceId)

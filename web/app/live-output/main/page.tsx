@@ -1,8 +1,8 @@
 'use client'
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useWorkspace } from '@/lib/workspace-provider'
-import { supabase } from '@/lib/supabase'
+import { useOutputWorkspaceId } from '@/lib/workspace-provider'
+import { db } from '@/lib/db/client'
 
 interface SlideContent {
   slideId: string
@@ -99,7 +99,7 @@ function normalizeProjectedLabel(label: string): string {
 }
 
 export default function LiveOutputMainPage() {
-  const { activeWorkspaceId } = useWorkspace()
+  const activeWorkspaceId = useOutputWorkspaceId()
   const [displayMode, setDisplayMode] = useState<'slide' | 'logo' | 'announcement' | 'clear' | 'media'>(readInitialOutputMode)
   const [currentSlide, setCurrentSlide] = useState<SlideContent | null>(readInitialSlide)
   const [songBackground, setSongBackground] = useState<SongBackground>(readInitialBackground)
@@ -139,24 +139,36 @@ export default function LiveOutputMainPage() {
   useEffect(() => {
     if (!activeWorkspaceId) return
 
-    const loadBibleFontSize = async () => {
-      const { data, error } = await supabase
+    const loadWorkspaceSettings = async () => {
+      const { data, error } = await db
         .from('workspace_settings')
-        .select('bible_font_size')
+        .select('bible_font_size, logo_url, announcement_url')
         .eq('workspace_id', activeWorkspaceId)
         .maybeSingle()
 
       if (error) {
-        console.error('[LIVE-MAIN] Error loading bible font size:', error)
+        console.error('[LIVE-MAIN] Error loading workspace settings:', error)
         return
       }
 
       if (typeof data?.bible_font_size === 'number') {
         setBibleFontSize(data.bible_font_size)
       }
+
+      // Logo/anuncio vigentes del workspace: reemplazan lo que haya quedado en localStorage
+      // (si la ventana se abre con el modo Logo ya activo, no llega ningún display-mode nuevo).
+      if (data) {
+        const syncAsset = (key: string, url: string | null, set: (v: string) => void) => {
+          set(url || '')
+          if (url) localStorage.setItem(key, url)
+          else localStorage.removeItem(key)
+        }
+        syncAsset('logo-url', data.logo_url ?? null, setLogoUrl)
+        syncAsset('announcement-url', data.announcement_url ?? null, setAnnouncementUrl)
+      }
     }
 
-    loadBibleFontSize()
+    loadWorkspaceSettings()
   }, [activeWorkspaceId])
 
   // Initialize broadcaster and listen for messages

@@ -4,18 +4,17 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAppStore, Song, SongSlide } from '@/lib/store'
 import { useWorkspace } from '@/lib/workspace-provider'
-import { supabase } from '@/lib/supabase'
-import SongsList from '@/components/operator/SongsList'
-import SongDetail from '@/components/operator/SongDetail'
+import { db } from '@/lib/db/client'
 import LiveOutputPanel from '@/components/operator/LiveOutputPanel'
 import BibleBrowser from '@/components/operator/BibleBrowser'
 import MultimediaPanel from '@/components/operator/MultimediaPanel'
+import EscenaConsole, { type ConsoleTab } from '@/components/console/EscenaConsole'
 
 export default function OperatorPage() {
   const router = useRouter()
   const { activeWorkspaceId, status } = useWorkspace()
   const { selectedSong, setSelectedSong } = useAppStore()
-  const [activeTab, setActiveTab] = useState<'songs' | 'bible' | 'multimedia'>('songs')
+  const [activeTab, setActiveTab] = useState<ConsoleTab>('escena')
   const [songs, setSongs] = useState<Song[]>([])
   const [slides, setSlides] = useState<SongSlide[]>([])
   const [pageLoading, setPageLoading] = useState(true)
@@ -35,7 +34,7 @@ export default function OperatorPage() {
         setPageLoading(true)
         setError('')
         
-        const { data, error: err } = await supabase
+        const { data, error: err } = await db
           .from('songs')
           .select('*')
           .eq('workspace_id', activeWorkspaceId)
@@ -67,7 +66,7 @@ export default function OperatorPage() {
         console.log('===== FETCHING SLIDES =====')
         console.log('[FETCH] Song ID:', selectedSong.id)
         
-        const { data, error: err } = await supabase
+        const { data, error: err } = await db
           .from('song_slides')
           .select('*')
           .eq('song_id', selectedSong.id)
@@ -97,21 +96,17 @@ export default function OperatorPage() {
     fetchSlides()
   }, [selectedSong])
 
-  const handleSongSelect = (song: Song) => {
+  const handleSongSelect = (song: Song | null) => {
     setSelectedSong(song)
   }
 
-  const handleSongCreated = (newSong: Song) => {
-    setSongs((previousSongs) => [newSong, ...previousSongs])
-    setSelectedSong(newSong)
-  }
-
-  const handleSongUpdated = (updatedSong: Song) => {
+  const handleSongSaved = (song: Song, savedSlides: SongSlide[], isNew: boolean) => {
     setSongs((previousSongs) =>
-      previousSongs.map((songItem) => (songItem.id === updatedSong.id ? updatedSong : songItem))
+      isNew ? [song, ...previousSongs] : previousSongs.map((songItem) => (songItem.id === song.id ? song : songItem))
     )
-    if (selectedSong?.id === updatedSong.id) {
-      setSelectedSong(updatedSong)
+    if (selectedSong?.id === song.id) {
+      setSelectedSong(song)
+      setSlides(savedSlides)
     }
   }
 
@@ -120,29 +115,6 @@ export default function OperatorPage() {
     if (selectedSong?.id === songId) {
       setSelectedSong(null)
     }
-  }
-
-  const handleSlideCreated = (newSlide: SongSlide) => {
-    setSlides((previousSlides) => [...previousSlides, newSlide].sort((a, b) => a.position - b.position))
-  }
-
-  const handleSlideUpdated = (updatedSlide: SongSlide) => {
-    setSlides((previousSlides) => {
-      const slideExists = previousSlides.some((slide) => slide.id === updatedSlide.id)
-      const nextSlides = slideExists
-        ? previousSlides.map((slide) => (slide.id === updatedSlide.id ? updatedSlide : slide))
-        : [...previousSlides, updatedSlide]
-
-      return nextSlides.sort((a, b) => a.position - b.position)
-    })
-  }
-
-  const handleSlidesReordered = (updatedSlides: SongSlide[]) => {
-    setSlides(updatedSlides)
-  }
-
-  const handleSlideDeleted = (slideId: string) => {
-    setSlides((previousSlides) => previousSlides.filter((slide) => slide.id !== slideId))
   }
 
   const handleVerseAdd = (slide: SongSlide) => {
@@ -197,6 +169,24 @@ export default function OperatorPage() {
     )
   }
 
+  // Escena / Canciones → consola nueva "Lumen" (barra superior y pestañas propias).
+  // Biblia / Multimedia siguen con el layout anterior hasta portarlas al diseño.
+  if (activeTab === 'escena' || activeTab === 'canciones') {
+    return (
+      <EscenaConsole
+        songs={songs}
+        slides={slides}
+        slidesLoading={slidesLoading}
+        selectedSong={selectedSong}
+        onSelectSong={handleSongSelect}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onSongSaved={handleSongSaved}
+        onSongDeleted={handleSongDeleted}
+      />
+    )
+  }
+
   return (
     <>
       {/* This component is wrapped by layout-app through app/operator/layout.tsx */}
@@ -204,12 +194,14 @@ export default function OperatorPage() {
         {/* Tab Navigation */}
         <div className="flex border-b border-[#333] mb-4">
           <button
-            onClick={() => setActiveTab('songs')}
-            className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === 'songs'
-                ? 'border-[#7C6FD8] text-[#7C6FD8]'
-                : 'border-transparent text-gray-400 hover:text-gray-300'
-            }`}
+            onClick={() => setActiveTab('escena')}
+            className="px-6 py-3 text-sm font-medium border-b-2 transition-colors border-transparent text-gray-400 hover:text-gray-300"
+          >
+            Escena
+          </button>
+          <button
+            onClick={() => setActiveTab('canciones')}
+            className="px-6 py-3 text-sm font-medium border-b-2 transition-colors border-transparent text-gray-400 hover:text-gray-300"
           >
             Canciones
           </button>
@@ -244,46 +236,7 @@ export default function OperatorPage() {
               <LiveOutputPanel song={selectedSong} slides={slides} />
             </div>
           </>
-        ) : activeTab === 'songs' ? (
-            <>
-              {/* Column A: Songs List */}
-              <div className="w-80 bg-[#1a1a1a] rounded-lg border border-[#333] overflow-hidden flex flex-col">
-                <SongsList
-                  songs={songs}
-                  selectedSong={selectedSong}
-                  onSelectSong={handleSongSelect}
-                  onSongCreated={handleSongCreated}
-                  loading={pageLoading}
-                />
-              </div>
-
-              {/* Column B: Song Details */}
-              <div className="flex-1 bg-[#1a1a1a] rounded-lg border border-[#333] overflow-hidden flex flex-col">
-                {selectedSong ? (
-                  <SongDetail
-                    song={selectedSong}
-                    slides={slides}
-                    slidesLoading={slidesLoading}
-                    onSongUpdated={handleSongUpdated}
-                    onSongDeleted={handleSongDeleted}
-                    onSlideCreated={handleSlideCreated}
-                    onSlideUpdated={handleSlideUpdated}
-                    onSlidesReordered={handleSlidesReordered}
-                    onSlideDeleted={handleSlideDeleted}
-                  />
-                ) : (
-                  <div className="flex items-center justify-center h-full text-gray-400">
-                    Selecciona una canción para ver detalles
-                  </div>
-                )}
-              </div>
-
-              {/* Column C: Live Output Panel */}
-              <div className="w-96 bg-[#1a1a1a] rounded-lg border border-[#333] overflow-hidden flex flex-col">
-                <LiveOutputPanel song={selectedSong} slides={slides} />
-              </div>
-            </>
-          ) : (
+        ) : (
             <>
               {/* Bible Tab: BibleBrowser expands to 2 panels */}
               <BibleBrowser

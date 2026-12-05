@@ -6,7 +6,7 @@ import { useAppStore } from '@/lib/store'
 import { Settings, X, Check } from 'lucide-react'
 import { parseBibleVerseSlideContent, getBibleVerseSlideText } from '@/lib/bible-slides'
 import { useWorkspace } from '@/lib/workspace-provider'
-import { supabase } from '@/lib/supabase'
+import { db } from '@/lib/db/client'
 import { toast } from 'sonner'
 import { LiveOutputBroadcaster } from '@/lib/broadcast'
 import { LumenBridge, LumenScreen, getGlobalBridge } from '@/lib/lumen-bridge'
@@ -253,7 +253,7 @@ export default function LiveOutputPanel({ song, slides }: LiveOutputPanelProps) 
     if (!activeWorkspaceId) return
 
     const loadSettings = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('workspace_settings')
         .select('bible_font_size, transition_type')
         .eq('workspace_id', activeWorkspaceId)
@@ -739,7 +739,7 @@ export default function LiveOutputPanel({ song, slides }: LiveOutputPanelProps) 
 
     const loadAssets = async () => {
       try {
-        const { data } = await supabase
+        const { data } = await db
           .from('workspace_settings')
           .select('logo_url, announcement_url, stage_show_time, stage_show_message, stage_element_order')
           .eq('workspace_id', activeWorkspaceId)
@@ -919,7 +919,7 @@ export default function LiveOutputPanel({ song, slides }: LiveOutputPanelProps) 
     if (!activeWorkspaceId) return
 
     try {
-      await supabase
+      await db
         .from('workspace_settings')
         .update({
           stage_show_time: stageConfig.show_time,
@@ -1609,7 +1609,7 @@ function MainScreenConfigModal({
     onTransitionTypeChange(value)
     setSaving(value)
 
-    const { error } = await supabase
+    const { error } = await db
       .from('workspace_settings')
       .update({ transition_type: value })
       .eq('workspace_id', workspaceId)

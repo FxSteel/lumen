@@ -1,0 +1,124 @@
+/* Nocturne — design-system tokens del proyecto de claude design (Nova Consola).
+   Scoped bajo .nocturne para no colisionar con el resto de la app. Fuente:
+   _ds/nocturne-.../styles.css del proyecto de diseño. */
+
+.nocturne {
+  /* Paleta de marca Lumen (guía de marca 2026-10) */
+  --charcoal: #0B0D12;   /* fondo principal, elementos UI */
+  --graphite: #1A1E26;   /* superficies, componentes */
+  --ivory: #F4F0E8;      /* texto principal, fondos claros */
+  --amber: #E8B96B;      /* acentos, estados activos */
+  --violet: #9385FF;     /* enfoque, interacción */
+
+  --color-bg: var(--charcoal);
+  --color-surface: var(--graphite);
+  --color-text: var(--ivory);
+  --color-accent: var(--violet);
+  --color-accent-2: #B3A9FF;
+  --color-divider: color-mix(in srgb, #F4F0E8 13%, transparent);
+
+  --color-neutral-800: #2A2F3A; --color-neutral-900: #14171D;
+  --color-accent-100: #F3F1FF; --color-accent-200: #E3DFFF; --color-accent-300: #C8C1FF;
+  --color-accent-700: #5D53B8; --color-accent-800: #3A3478;
+  --color-accent-2-100: #F3F1FF; --color-accent-2-800: #3A3478;
+
+  --font-heading: var(--font-manrope), "Manrope", system-ui, sans-serif;
+  --font-heading-weight: 500;
+  --font-body: var(--font-inter), "Inter", system-ui, sans-serif;
+
+  --space-1: 2.8px; --space-2: 5.6px; --space-3: 8.4px;
+  --space-4: 11.2px; --space-6: 16.8px; --space-8: 22.4px;
+  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 14px;
+
+  --shadow-sm: 0 0 0 1px color-mix(in srgb, #F4F0E8 10%, transparent);
+  --shadow-md: 0 0 0 1px color-mix(in srgb, #F4F0E8 12%, transparent), 0 6px 18px rgba(0,0,0,0.55);
+  --shadow-lg: 0 0 0 1px color-mix(in srgb, #F4F0E8 12%, transparent), 0 16px 40px rgba(0,0,0,0.65);
+
+  /* estados semánticos usados por la consola */
+  --live: oklch(0.66 0.19 25);
+  --ok: oklch(0.72 0.15 150);
+  --gold: var(--amber);
+
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.nocturne *, .nocturne *::before, .nocturne *::after { box-sizing: border-box; }
+.nocturne h1, .nocturne h2, .nocturne h3, .nocturne h4 {
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  line-height: 1.12; letter-spacing: -0.015em; margin: 0;
+}
+.nocturne .text-muted { color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+.nocturne :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.nocturne ::selection { background: color-mix(in srgb, var(--color-accent) 30%, transparent); }
+
+/* Regla que se desvanece en los extremos — firma de Nocturne */
+.nocturne .hr {
+  height: 1px; border: 0; margin: var(--space-4) 0;
+  background: linear-gradient(to right, transparent, var(--color-divider) 48px,
+    var(--color-divider) calc(100% - 48px), transparent);
+}
+
+/* Botones */
+.nocturne .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  cursor: pointer; text-decoration: none;
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: 14px; line-height: 1.2; color: var(--color-text);
+  background: transparent; border: 1px solid transparent;
+  padding: var(--space-2) calc(var(--space-3) * 1.2); border-radius: var(--radius-md);
+}
+.nocturne .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.nocturne .btn-primary { color: var(--color-accent); border-color: var(--color-accent); }
+.nocturne .btn-primary:hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.nocturne .btn-secondary { border-color: var(--color-divider); }
+.nocturne .btn-secondary:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.nocturne .btn-ghost { color: var(--color-accent); padding-inline: var(--space-1); }
+.nocturne .btn-ghost:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.nocturne .btn-icon { width: 36px; height: 36px; padding: 0; }
+
+/* Inputs */
+.nocturne .input {
+  width: 100%; min-height: 36px; padding: 6px 10px; font: inherit;
+  font-size: 14px; color: var(--color-text); caret-color: var(--color-accent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-divider); border-radius: var(--radius-md);
+}
+.nocturne .input:hover { border-color: color-mix(in srgb, var(--color-text) 45%, transparent); }
+.nocturne .input:focus-visible { border-color: var(--color-accent); outline-offset: 0; }
+.nocturne textarea.input { min-height: 90px; resize: vertical; }
+
+/* Cards */
+.nocturne .card {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface);
+}
+.nocturne .elev-sm { box-shadow: var(--shadow-sm); }
+.nocturne .elev-md { box-shadow: var(--shadow-md); }
+.nocturne .elev-lg { box-shadow: var(--shadow-lg); }
+
+/* Tags */
+.nocturne .tag {
+  display: inline-flex; align-items: center; font-size: 11px;
+  letter-spacing: 0.02em; padding: 3px 10px; border-radius: calc(var(--radius-md) * 0.75);
+}
+.nocturne .tag-accent { background: var(--color-accent-800); color: var(--color-accent-100); }
+.nocturne .tag-neutral { background: var(--color-neutral-800); color: var(--color-text); }
+.nocturne .tag-outline { border: 1px solid var(--color-accent); color: var(--color-accent); }
+
+/* Estados hover de la consola (equivalen a style-hover del diseño) */
+.nocturne .hov:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.nocturne .hov-soft:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+.nocturne .hov-accent:hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.nocturne .hov-danger:hover { background: color-mix(in srgb, var(--live) 14%, transparent); }
+.nocturne .hov-ring:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 25%, transparent); }
+.nocturne .hov-border:hover { border-color: color-mix(in srgb, var(--color-text) 45%, transparent) !important; }
+.nocturne input::placeholder, .nocturne textarea::placeholder { color: color-mix(in srgb, var(--color-text) 50%, transparent); }
+.nocturne .row-actions { opacity: 0; transition: opacity .12s; }
+.nocturne .row-host:hover .row-actions, .nocturne .row-host:focus-within .row-actions { opacity: 1; }
+
+/* Títulos con la tipografía de marca (Manrope) */
+.nocturne .font-heading { font-family: var(--font-heading); letter-spacing: -0.01em; }

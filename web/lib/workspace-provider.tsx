@@ -61,7 +61,7 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
    * - On refresh of protected route (from guard)
    */
   const loadWorkspace = useCallback(async (): Promise<Workspace | null> => {
-    if (!session?.access_token) {
+    if (!session?.user) {
       console.log('[WS] No session, cannot load workspace')
       setStatus('error')
       setErrorCode('NO_SESSION')
@@ -88,7 +88,6 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
       console.log('[WS] Fetching workspace...')
       const response = await fetch('/api/workspaces/active', {
         headers: {
-          'Authorization': `Bearer ${session.access_token}`,
           'Content-Type': 'application/json',
         },
       })
@@ -121,7 +120,7 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
     } finally {
       loadingRef.current = false
     }
-  }, [session?.access_token, workspace, status])
+  }, [session?.user, workspace, status])
 
   const contextValue: WorkspaceState = {
     workspace,
@@ -152,4 +151,21 @@ export function useWorkspace(): WorkspaceState {
 export function useActiveWorkspace(): Workspace | null {
   const { workspace } = useWorkspace()
   return workspace
+}
+
+/**
+ * Workspace para las ventanas de salida (/live-output/*). No pasan por WorkspaceGate, así que el
+ * workspace no se carga ahí: se usa el último activo que guardó la consola en localStorage.
+ */
+export function useOutputWorkspaceId(): string | null {
+  const { activeWorkspaceId } = useWorkspace()
+  const [stored] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null
+    try {
+      return localStorage.getItem('activeWorkspaceId')
+    } catch {
+      return null
+    }
+  })
+  return activeWorkspaceId ?? stored
 }

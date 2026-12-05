@@ -1,10 +1,10 @@
 'use client'
 
-import React, { ReactNode, useEffect } from 'react'
+import React, { ReactNode } from 'react'
 import { AuthProvider } from '@/lib/auth-provider'
 import { WorkspaceProvider } from '@/lib/workspace-provider'
 import { ThemeProvider } from '@/lib/theme-provider'
-import { ensureFontSizeColumn, setDefaultFontSizes, ensureBibleVerseSlideType } from '@/lib/migrations'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
 export { AuthProvider, useAuth } from '@/lib/auth-provider'
 export { useWorkspace, useActiveWorkspace } from '@/lib/workspace-provider'
@@ -18,31 +18,13 @@ interface RootProvidersProps {
   children: ReactNode
 }
 
-function MigrationInitializer() {
-  useEffect(() => {
-    const initializeMigrations = async () => {
-      try {
-        // Skip migrations if we're not authenticated to avoid interference with login
-        console.log('[MIGRATIONS] Skipping migrations on initial load')
-        // Migrations will run after successful login instead
-      } catch (error) {
-        console.error('[MIGRATIONS] Failed to run migrations:', error)
-      }
-    }
-    // Don't run migrations immediately
-    // initializeMigrations()
-  }, [])
-
-  return null
-}
-
 export function RootProviders({ children }: RootProvidersProps) {
   return (
     <AuthProvider>
       <WorkspaceProvider>
         <ThemeProvider>
-          <MigrationInitializer />
-          {children}
+          {/* Requerido por los Tooltip de shadcn/ReUI */}
+          <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
         </ThemeProvider>
       </WorkspaceProvider>
     </AuthProvider>

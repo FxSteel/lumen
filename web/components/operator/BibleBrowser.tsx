@@ -8,7 +8,7 @@ import { useAppStore } from '@/lib/store'
 import { LiveOutputBroadcaster } from '@/lib/broadcast'
 import { getGlobalBridge } from '@/lib/lumen-bridge'
 import { useWorkspace } from '@/lib/workspace-provider'
-import { supabase } from '@/lib/supabase'
+import { db } from '@/lib/db/client'
 import { toast } from 'sonner'
 
 interface BibleBrowserProps {
@@ -88,7 +88,7 @@ export default function BibleBrowser({ onVerseAdd }: BibleBrowserProps) {
     if (!activeWorkspaceId) return
 
     const loadBibleFontSize = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('workspace_settings')
         .select('bible_font_size')
         .eq('workspace_id', activeWorkspaceId)
@@ -263,7 +263,7 @@ export default function BibleBrowser({ onVerseAdd }: BibleBrowserProps) {
     }
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('workspace_settings')
         .update({ bible_font_size: draftBibleFontSize })
         .eq('workspace_id', activeWorkspaceId)

@@ -4,7 +4,7 @@
 
 import { getVerseRange, type VerseRange } from './youversion'
 import type { SongSlide, BibleVerseSlideContent } from './store'
-import { supabase } from './supabase'
+import { db } from '@/lib/db/client'
 
 /**
  * Create a bible verse slide from YouVersion verse data
@@ -80,7 +80,7 @@ export async function createBibleVerseSlide(
   
   // Get the next position if not specified
   if (position === undefined) {
-    const { data: maxSlide, error } = await supabase
+    const { data: maxSlide, error } = await db
       .from('song_slides')
       .select('position')
       .eq('song_id', songId)
@@ -91,7 +91,7 @@ export async function createBibleVerseSlide(
     position = maxSlide ? maxSlide.position + 1 : 1
   }
 
-  const { data: slide, error } = await supabase
+  const { data: slide, error } = await db
     .from('song_slides')
     .insert({
       song_id: songId,
@@ -233,7 +233,7 @@ export async function createMultipleBibleVerseSlides(
   const slides: SongSlide[] = []
   
   // Get starting position
-  const { data: maxSlide } = await supabase
+  const { data: maxSlide } = await db
     .from('song_slides')
     .select('position')
     .eq('song_id', songId)
