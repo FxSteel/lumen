@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { getSupabaseClient } from '@/lib/supabase/browser'
+import { db } from '@/lib/db/client'
 import { useWorkspace } from '@/lib/workspace-provider'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -17,7 +17,6 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const router = useRouter()
-  const supabase = getSupabaseClient()
   const { setWorkspace } = useWorkspace()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -34,7 +33,7 @@ export default function LoginPage() {
         }
 
         console.log('[LOGIN] Starting sign up...')
-        const { error: signUpError } = await supabase.auth.signUp({
+        const { error: signUpError } = await db.auth.signUp({
           email,
           password,
           options: {
@@ -53,7 +52,7 @@ export default function LoginPage() {
         }
 
         console.log('[LOGIN] Sign up successful')
-        toast.success('Cuenta creada. Revisa tu correo para confirmar.')
+        toast.success('Cuenta creada. Ya puedes iniciar sesión.')
         setEmail('')
         setPassword('')
         setFullName('')
@@ -62,7 +61,7 @@ export default function LoginPage() {
         return
       } else {
         console.log('[LOGIN] Starting sign in with:', email)
-        const { data: authData, error: signInError } = await supabase.auth.signInWithPassword({
+        const { data: authData, error: signInError } = await db.auth.signInWithPassword({
           email,
           password,
         })
@@ -75,8 +74,8 @@ export default function LoginPage() {
           return
         }
 
-        if (!authData?.session?.access_token) {
-          console.error('[LOGIN] No access token in response')
+        if (!authData?.session) {
+          console.error('[LOGIN] No session in response')
           setError('Authentication failed: no token')
           toast.error('Authentication failed')
           setLoading(false)
@@ -91,7 +90,6 @@ export default function LoginPage() {
           const bootstrapResponse = await fetch('/api/bootstrap', {
             method: 'POST',
             headers: {
-              'Authorization': `Bearer ${authData.session.access_token}`,
               'Content-Type': 'application/json',
             },
           })
@@ -108,7 +106,6 @@ export default function LoginPage() {
         // Step 2: Load workspace from API
         const wsResponse = await fetch('/api/workspaces/active', {
           headers: {
-            'Authorization': `Bearer ${authData.session.access_token}`,
             'Content-Type': 'application/json',
           },
         })

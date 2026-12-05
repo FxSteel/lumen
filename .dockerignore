@@ -1,0 +1,15 @@
+**/node_modules
+**/.next
+**/.env*
+**/.storage
+**/*.tsbuildinfo
+.git
+desktop/src
+desktop/assets
+desktop/out
+desktop/dist
+web/output
+web/tmp
+web/archive
+web/migration/*.dump
+web/migration/*.json

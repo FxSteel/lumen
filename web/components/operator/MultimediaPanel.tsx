@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
-import { supabase } from '@/lib/supabase'
+import { db } from '@/lib/db/client'
 import { LiveOutputBroadcaster } from '@/lib/broadcast'
 import { getGlobalBridge } from '@/lib/lumen-bridge'
 
@@ -54,7 +54,7 @@ export default function MultimediaPanel({ workspaceId }: MultimediaPanelProps) {
   const fetchItems = useCallback(async () => {
     setLoading(true)
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('workspace_media')
         .select('id, name, file_path, file_type, mime_type, size_bytes, created_at')
         .eq('workspace_id', workspaceId)
@@ -91,7 +91,7 @@ export default function MultimediaPanel({ workspaceId }: MultimediaPanelProps) {
     setUploadProgress(0)
     try {
       // Get a signed upload URL for direct XHR upload with progress
-      const { data: signedData, error: signedError } = await supabase.storage
+      const { data: signedData, error: signedError } = await db.storage
         .from(BUCKET)
         .createSignedUploadUrl(filePath)
 
@@ -127,9 +127,9 @@ export default function MultimediaPanel({ workspaceId }: MultimediaPanelProps) {
         xhr.send(file)
       })
 
-      const { data: { user } } = await supabase.auth.getUser()
+      const { data: { user } } = await db.auth.getUser()
 
-      const { data: inserted, error: dbError } = await supabase
+      const { data: inserted, error: dbError } = await db
         .from('workspace_media')
         .insert({
           workspace_id: workspaceId,
@@ -144,7 +144,7 @@ export default function MultimediaPanel({ workspaceId }: MultimediaPanelProps) {
         .single()
 
       if (dbError) {
-        await supabase.storage.from(BUCKET).remove([filePath])
+        await db.storage.from(BUCKET).remove([filePath])
         throw dbError
       }
 
@@ -160,7 +160,7 @@ export default function MultimediaPanel({ workspaceId }: MultimediaPanelProps) {
   }
 
   const getPublicUrl = (filePath: string) =>
-    supabase.storage.from(BUCKET).getPublicUrl(filePath).data.publicUrl
+    db.storage.from(BUCKET).getPublicUrl(filePath).data.publicUrl
 
   const handleSelectItem = (item: MediaItem) => {
     setSelectedItem(item)
@@ -186,10 +186,10 @@ export default function MultimediaPanel({ workspaceId }: MultimediaPanelProps) {
   const handleDeleteConfirm = async () => {
     if (!itemToDelete) return
     try {
-      const { error: storageError } = await supabase.storage.from(BUCKET).remove([itemToDelete.file_path])
+      const { error: storageError } = await db.storage.from(BUCKET).remove([itemToDelete.file_path])
       if (storageError) throw storageError
 
-      const { error: dbError } = await supabase.from('workspace_media').delete().eq('id', itemToDelete.id)
+      const { error: dbError } = await db.from('workspace_media').delete().eq('id', itemToDelete.id)
       if (dbError) throw dbError
 
       setItems((prev) => prev.filter((i) => i.id !== itemToDelete.id))

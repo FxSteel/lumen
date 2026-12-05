@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { FileMusic, Plus, ListFilter, ListVideo, ListPlus, ListX } from 'lucide-react'
 import { Song, useAppStore } from '@/lib/store'
-import { supabase } from '@/lib/supabase'
+import { db } from '@/lib/db/client'
 import { useAuth } from '@/lib/auth-provider'
 import { useWorkspace } from '@/lib/workspace-provider'
 import { toast } from 'sonner'
@@ -65,7 +65,7 @@ export default function SongsList({
     slideCacheSongIdsRef.current = songIds
 
     const loadSlideContent = async () => {
-      const { data } = await supabase
+      const { data } = await db
         .from('song_slides')
         .select('song_id, content')
         .in('song_id', songs.map((s) => s.id))
@@ -149,7 +149,7 @@ export default function SongsList({
         is_archived: false,
       }
 
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('songs')
         .insert([songData])
         .select()

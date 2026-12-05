@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Song, SongSlide } from '@/lib/store'
-import { supabase } from '@/lib/supabase'
+import { db } from '@/lib/db/client'
 import { X } from 'lucide-react'
 import { SongTypography, sanitizeSongTypography } from '@/lib/typography'
 import { Label } from '@/components/ui/label'
@@ -180,7 +180,7 @@ export default function EditSongModal({
       let lastUploadError: unknown = null
 
       for (const bucket of candidateBuckets) {
-        const { error: uploadError } = await supabase.storage
+        const { error: uploadError } = await db.storage
           .from(bucket)
           .upload(nextStoragePath, file, { upsert: false, contentType: file.type })
 
@@ -197,7 +197,7 @@ export default function EditSongModal({
       }
 
       if (previousStoragePath && previousStoragePath !== nextStoragePath) {
-        const { error: removeError } = await supabase.storage
+        const { error: removeError } = await db.storage
           .from(previousStorageBucket)
           .remove([previousStoragePath])
         if (removeError) {
@@ -205,7 +205,7 @@ export default function EditSongModal({
         }
       }
 
-      const { data: publicUrlData } = supabase.storage.from(successfulBucket).getPublicUrl(nextStoragePath)
+      const { data: publicUrlData } = db.storage.from(successfulBucket).getPublicUrl(nextStoragePath)
       const uploadedUrl = publicUrlData.publicUrl
 
       setUploadedStorageBucket(successfulBucket)
@@ -244,10 +244,10 @@ export default function EditSongModal({
       const storagePath = uploadedStoragePath || storageLocation?.path || null
       const storageBucket = uploadedStorageBucket || storageLocation?.bucket || BACKGROUND_BUCKET
       if (storagePath) {
-        await supabase.storage.from(storageBucket).remove([storagePath])
+        await db.storage.from(storageBucket).remove([storagePath])
       }
 
-      const { error } = await supabase
+      const { error } = await db
         .from('songs')
         .update({ background_type: 'none', background_url: null })
         .eq('id', song.id)
@@ -361,7 +361,7 @@ export default function EditSongModal({
         typography: validation.value,
       }
 
-      let { data, error } = await supabase
+      let { data, error } = await db
         .from('songs')
         .update({
           ...songPayload,
@@ -377,7 +377,7 @@ export default function EditSongModal({
         setBackgroundEnabled(false)
         toast.error('La BD no tiene background_type/background_url. Ejecuta la migración.')
 
-        const fallbackResult = await supabase
+        const fallbackResult = await db
           .from('songs')
           .update(songPayload)
           .eq('id', song.id)
@@ -402,7 +402,7 @@ export default function EditSongModal({
       }
 
       if (Object.keys(slideTypographyUpdate).length > 0) {
-        const { data: updatedSlides, error: slidesError } = await supabase
+        const { data: updatedSlides, error: slidesError } = await db
           .from('song_slides')
           .update(slideTypographyUpdate)
           .eq('song_id', song.id)
@@ -460,7 +460,7 @@ export default function EditSongModal({
             <h4 className="text-sm font-semibold text-white">Fondo por canción</h4>
             {backgroundSchemaMissing && (
               <p className="text-xs text-amber-400">
-                Tu base de datos no tiene columnas de fondo. Ejecuta la migración de Supabase para habilitar esta sección.
+                Tu base de datos no tiene columnas de fondo. Aplica migration/01_schema.sql para habilitar esta sección.
               </p>
             )}
             <label className="flex items-center gap-2 text-sm text-gray-300">

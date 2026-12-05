@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { SongSlide } from '@/lib/store'
-import { supabase } from '@/lib/supabase'
+import { db } from '@/lib/db/client'
 import { X, ChevronDown, AlertTriangle } from 'lucide-react'
 import { getSlideTypeDisplayName, getSlideTypeColor } from '@/lib/bible-slides'
 import {
@@ -38,7 +38,7 @@ export default function EditSlideModal({
     setSaving(true)
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('song_slides')
         .update({
           type: formData.type,

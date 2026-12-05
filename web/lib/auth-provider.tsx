@@ -1,8 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useEffect, useState } from 'react'
-import { User, Session, AuthChangeEvent } from '@supabase/supabase-js'
-import { getSupabaseClient } from '@/lib/supabase/browser'
+import { db, type User, type Session, type AuthChangeEvent } from '@/lib/db/client'
 
 export interface AuthContextType {
   user: User | null
@@ -27,10 +26,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     const initializeAuth = async () => {
       try {
-        const supabase = getSupabaseClient()
-        
         // Get initial session
-        const { data: { session: initialSession }, error } = await supabase.auth.getSession()
+        const { data: { session: initialSession }, error } = await db.auth.getSession()
         
         if (error) {
           console.error('[AUTH-PROVIDER] Error getting session:', error)
@@ -53,8 +50,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     initializeAuth()
 
     // Listen for auth changes
-    const supabase = getSupabaseClient()
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+    const { data: { subscription } } = db.auth.onAuthStateChange(
       async (event: AuthChangeEvent, currentSession: Session | null) => {
         if (!isMounted) return
 
@@ -79,8 +75,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const signOut = async () => {
     try {
-      const supabase = getSupabaseClient()
-      const { error } = await supabase.auth.signOut()
+      const { error } = await db.auth.signOut()
       if (error) {
         console.error('[AUTH-PROVIDER] Sign out error:', error)
         throw error

@@ -53,11 +53,24 @@ quitan las llaves foráneas. **No se pierde ningún dato.** Todo lo demás (tipo
 
 ## Conectar la app al nuevo Postgres
 
-Migrar los datos es el primer paso. La app (`lib/supabase.ts`, `lib/supabase/browser.ts`)
-hoy habla con Supabase vía `@supabase/supabase-js` usando la API REST (PostgREST), **no**
-una conexión Postgres directa. Apuntar la app a Dokploy requiere una capa de acceso a datos
-(p. ej. una API propia / Prisma / postgres.js), además de reemplazar **Supabase Auth** y
-**Supabase Storage** (fondos de canciones). Eso es un paso aparte de esta migración de datos.
+Hecho (rama `local-dev-run`): la app ya no usa Supabase.
+
+- `03_app_schema.sql` — workspaces, membresías, settings, media, perfiles y **auth propio**
+  (`app_users` con scrypt + `app_sessions` con cookie httpOnly). Agrega `bible_verse` al enum.
+- `04_scenes.sql` — escenas de la consola (`scenes` + `scene_items`, borrado en cascada con la canción).
+- `scripts/db-setup.mjs` — idempotente: aplica 01/02 si faltan, 03 y 04 siempre, y crea el workspace
+  original de las canciones + su dueño como admin (mismos UUID que en Supabase).
+
+  ```bash
+  DATABASE_URL='postgresql://...' LUMEN_ADMIN_EMAIL='tu@correo' node scripts/db-setup.mjs
+  ```
+
+- Datos: `lib/db/client.ts` (misma interfaz que supabase-js) → `/api/db` → `lib/server/query.ts`,
+  que valida tablas/columnas y acota cada query a los workspaces del usuario (reemplaza la RLS).
+- Archivos: disco en `STORAGE_DIR`, servidos en `/storage/v1/object/public/<bucket>/<ruta>`.
+
+Variables de `web/.env.local` (o del servicio en Dokploy): `DATABASE_URL`, `STORAGE_DIR`
+(en Dokploy, un volumen persistente).
 
 ## Rollback
 

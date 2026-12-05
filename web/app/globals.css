@@ -1,22 +1,10 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "./nocturne.css";
+
+@custom-variant dark (&:is(.dark *));
 
 @layer base {
-  .dark {
-    /* Dark mode CSS variables */
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 8%;
-    --card-foreground: 0 0% 98%;
-    --primary: 262 83% 58%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 262 83% 58%;
-  }
 
   body {
     @apply bg-[#0f0f0f] text-gray-100;
@@ -59,4 +47,96 @@
 
 * {
   box-sizing: border-box;
+}
+
+:root {
+  --destructive-foreground: var(--color-red-800);
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-900);
+  --info: var(--color-violet-500);
+  --info-foreground: var(--color-violet-900);
+  --warning: var(--color-yellow-500);
+  --warning-foreground: var(--color-yellow-900);
+  --invert: var(--color-zinc-900);
+  --invert-foreground: var(--color-zinc-50);
+}
+
+.dark {
+  --destructive-foreground: var(--color-red-600);
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-600);
+  --info: var(--color-violet-500);
+  --info-foreground: var(--color-violet-600);
+  --warning: var(--color-yellow-500);
+  --warning-foreground: var(--color-yellow-600);
+  --invert: var(--color-zinc-700);
+  --invert-foreground: var(--color-zinc-50);
+}
+
+@theme inline {
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-invert: var(--invert);
+  --color-invert-foreground: var(--invert-foreground);
+}
+
+/* ── Tema shadcn / ReUI con la marca Lumen (Tailwind v4) ─────────────────────
+   Charcoal #0B0D12 · Graphite #1A1E26 · Ivory #F4F0E8 · Amber #E8B96B · Violet #9385FF
+   La app es siempre oscura (html.dark); :root usa los mismos valores por si un
+   portal se monta fuera de .dark. */
+:root,
+.dark {
+  --radius: 0.5rem;
+  --background: #0B0D12;
+  --foreground: #F4F0E8;
+  --card: #1A1E26;
+  --card-foreground: #F4F0E8;
+  --popover: #1A1E26;
+  --popover-foreground: #F4F0E8;
+  --primary: #9385FF;
+  --primary-foreground: #0B0D12;
+  --secondary: #232833;
+  --secondary-foreground: #F4F0E8;
+  --muted: #1F242D;
+  --muted-foreground: color-mix(in srgb, #F4F0E8 60%, transparent);
+  --accent: color-mix(in srgb, #F4F0E8 8%, transparent);
+  --accent-foreground: #F4F0E8;
+  --destructive: oklch(0.66 0.19 25);
+  --border: color-mix(in srgb, #F4F0E8 13%, transparent);
+  --input: color-mix(in srgb, #F4F0E8 16%, transparent);
+  --ring: #9385FF;
+  --amber: #E8B96B;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-amber: var(--amber);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-heading: var(--font-manrope), system-ui, sans-serif;
 }

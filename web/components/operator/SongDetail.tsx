@@ -6,7 +6,7 @@ import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@d
 import { useEffect, useMemo, useState } from 'react'
 import { Trash2, Edit2, Plus, MoreVertical, Book, Menu } from 'lucide-react'
 import { Song, SongSlide, useAppStore } from '@/lib/store'
-import { supabase } from '@/lib/supabase'
+import { db } from '@/lib/db/client'
 import { useWorkspace } from '@/lib/workspace-provider'
 import { toast } from 'sonner'
 import EditSongModal from './EditSongModal'
@@ -245,7 +245,7 @@ export default function SongDetail({
       
       // PASO 1: Eliminar todas las slides asociadas primero
       console.log('[SONGS] Step 1: Deleting associated slides...')
-      const { error: slidesError } = await supabase
+      const { error: slidesError } = await db
         .from('song_slides')
         .delete()
         .eq('song_id', song.id)
@@ -259,7 +259,7 @@ export default function SongDetail({
 
       // PASO 2: Eliminar la canción (HARD DELETE)
       console.log('[SONGS] Step 2: Deleting song...')
-      const { error: songError } = await supabase
+      const { error: songError } = await db
         .from('songs')
         .delete()
         .eq('id', song.id)
@@ -294,7 +294,7 @@ export default function SongDetail({
     setCreatingSlide(true)
     try {
       const position = Math.max(...slides.map(s => s.position), 0) + 1
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('song_slides')
         .insert([
           {
@@ -309,7 +309,7 @@ export default function SongDetail({
         .single()
 
       if (error) {
-        console.error('[SongDetail] Error from Supabase:', error)
+        console.error('[SongDetail] Database error:', error)
         throw error
       }
       
@@ -420,7 +420,7 @@ export default function SongDetail({
         console.log(`[DRAG] ${phaseLabel} - phase 1/2: moving rows to temporary positions...`)
         for (const [index, item] of positions.entries()) {
           const temporaryPosition = tempBase - index
-          const { error } = await supabase
+          const { error } = await db
             .from('song_slides')
             .update({ position: temporaryPosition })
             .eq('id', item.id)
@@ -437,7 +437,7 @@ export default function SongDetail({
             `[DRAG]   Slide ${index + 1}/${positions.length}: ${item.id.substring(0, 8)} → position ${item.position}`
           )
 
-          const { error } = await supabase
+          const { error } = await db
             .from('song_slides')
             .update({ position: item.position })
             .eq('id', item.id)
@@ -476,7 +476,7 @@ export default function SongDetail({
 
       // Refetch slides from database to confirm new order
       console.log('[DRAG] 🔄 Refetching slides from database...');
-      const { data: refreshedSlides, error: fetchError } = await supabase
+      const { data: refreshedSlides, error: fetchError } = await db
         .from('song_slides')
         .select('*')
         .eq('song_id', song.id)
@@ -549,7 +549,7 @@ export default function SongDetail({
       const deletedPosition = slideToDeleteObj.position
       
       // PASO 1: Delete the slide
-      const { error: deleteError } = await supabase
+      const { error: deleteError } = await db
         .from('song_slides')
         .delete()
         .eq('id', slideId)
@@ -560,7 +560,7 @@ export default function SongDetail({
       
       // PASO 2: Reindex positions of all subsequent slides
       console.log('[SLIDES] Reindexing positions of subsequent slides...')
-      const { data: slidesToReindex, error: fetchError } = await supabase
+      const { data: slidesToReindex, error: fetchError } = await db
         .from('song_slides')
         .select('id, position')
         .eq('song_id', song.id)
@@ -571,7 +571,7 @@ export default function SongDetail({
       // Update each slide's position
       if (slidesToReindex && slidesToReindex.length > 0) {
         for (const slide of slidesToReindex) {
-          const { error } = await supabase
+          const { error } = await db
             .from('song_slides')
             .update({ position: slide.position - 1 })
             .eq('id', slide.id)

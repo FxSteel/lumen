@@ -1,67 +1,25 @@
-import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { createErrorResponse } from '@/lib/api-utils'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-if (!supabaseUrl || !supabaseServiceKey) {
-  throw new Error('Missing Supabase environment variables')
-}
-
-const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-  auth: {
-    persistSession: false,
-  },
-})
+import { getSessionUser } from '@/lib/server/auth'
+import { sql } from '@/lib/server/db'
 
 export async function GET(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization')
-    
-    if (!authHeader) {
-      return createErrorResponse('UNAUTHORIZED', 'Falta el encabezado de autorización.', undefined, 401)
-    }
-
-    const token = authHeader.replace('Bearer ', '')
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token)
-
-    if (userError || !user) {
-      console.error('[API/WORKSPACES-GET] Auth error:', userError)
-      const details = userError?.message || 'No user found'
-      return createErrorResponse('INVALID_TOKEN', 'Token inválido.', details, 401)
+    const user = await getSessionUser(request)
+    if (!user) {
+      return createErrorResponse('UNAUTHORIZED', 'No hay una sesión activa.', undefined, 401)
     }
 
     console.log('[API/WORKSPACES-GET] Fetching workspaces for user:', user.id)
 
-    // Query workspaces and roles from workspace_members table
-    const { data: memberships, error: memberError } = await supabase
-      .from('workspace_members')
-      .select(`
-        workspace_id,
-        role,
-        workspaces:workspace_id (
-          id,
-          name,
-          slug,
-          created_at
-        )
-      `)
-      .eq('user_id', user.id)
-
-    if (memberError) {
-      console.error('[API/WORKSPACES-GET] Query error:', memberError)
-      return createErrorResponse('QUERY_ERROR', 'No se pudieron obtener los workspaces.', memberError.message, 500)
-    }
-
-    // Transform response into workspaces with roles
-    const workspaces = (memberships || []).map((m: any) => ({
-      id: m.workspaces.id,
-      name: m.workspaces.name,
-      slug: m.workspaces.slug,
-      role: m.role,
-      created_at: m.workspaces.created_at,
-    }))
+    // Workspaces and roles from workspace_members
+    const workspaces = await sql`
+      select w.id, w.name, w.slug, m.role, w.created_at
+      from workspace_members m
+      join workspaces w on w.id = m.workspace_id
+      where m.user_id = ${user.id}
+      order by m.created_at asc
+    `
 
     console.log('[API/WORKSPACES-GET] ✅ Found', workspaces.length, 'workspaces')
 
@@ -82,57 +40,33 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization')
-    
-    if (!authHeader) {
-      return createErrorResponse('UNAUTHORIZED', 'Falta el encabezado de autorización.', undefined, 401)
-    }
-
-    const token = authHeader.replace('Bearer ', '')
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token)
-
-    if (userError || !user) {
-      console.error('[API/WORKSPACES-POST] Auth error:', userError)
-      const details = userError?.message || 'No user found'
-      return createErrorResponse('INVALID_TOKEN', 'Token inválido.', details, 401)
+    const user = await getSessionUser(request)
+    if (!user) {
+      return createErrorResponse('UNAUTHORIZED', 'No hay una sesión activa.', undefined, 401)
     }
 
     const { name } = await request.json()
-    
+
     console.log('[API/WORKSPACES-POST] Creating workspace for user:', user.id)
 
-    // Create workspace
-    const { data: workspace, error: workspaceError } = await supabase
-      .from('workspaces')
-      .insert({
-        name: name || 'My Workspace',
-        slug: (name || 'workspace').toLowerCase().replace(/\s+/g, '-') + '_' + Math.random().toString(36).substr(2, 5),
-      })
-      .select()
-      .single()
+    const workspaceName = name || 'My Workspace'
+    const slug = (name || 'workspace').toLowerCase().replace(/\s+/g, '-') + '_' + Math.random().toString(36).substr(2, 5)
 
-    if (workspaceError || !workspace) {
-      console.error('[API/WORKSPACES-POST] Workspace creation error:', workspaceError)
-      return createErrorResponse('WORKSPACE_ERROR', 'No se pudo crear el workspace.', workspaceError?.message, 500)
-    }
+    const workspace = await sql.begin(async (tx) => {
+      const [created] = await tx`
+        insert into workspaces (name, slug, owner_id)
+        values (${workspaceName}, ${slug}, ${user.id})
+        returning id, name, slug, created_at
+      `
+      // Add user as admin member
+      await tx`
+        insert into workspace_members (workspace_id, user_id, role)
+        values (${created.id}, ${user.id}, 'admin')
+      `
+      return created
+    })
 
     console.log('[API/WORKSPACES-POST] ✅ Workspace created:', workspace.id)
-
-    // Add user as admin member
-    const { error: memberError } = await supabase
-      .from('workspace_members')
-      .insert({
-        workspace_id: workspace.id,
-        user_id: user.id,
-        role: 'admin',
-      })
-
-    if (memberError) {
-      console.error('[API/WORKSPACES-POST] Member creation error:', memberError)
-      // Still return success - workspace was created
-    }
-
-    console.log('[API/WORKSPACES-POST] ✅ User added as admin')
 
     return NextResponse.json({
       workspace: {
